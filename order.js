@@ -34,9 +34,7 @@ async function createOrder() {
             bonuses: formData.bonuses,
             icoDateDelivery: formData.icoDateDelivery,
             icoDatePickup: formData.icoDatePickup,
-            deliveryPrice: Number((selectedPickupPointData.delivery_is_nearest === false
-                ? basketMainList.deliveryFullPrice : basketMainList.deliveryDiscountedPrice)
-                ?? selectedPickupPointData.delivery_price ?? basketMainList.deliveryFullPrice ?? 0),
+            deliveryPrice: getBasketBaseDeliveryPrice(),
             coords: userCoords || null,
             source: 'bot'
         }

@@ -364,6 +364,11 @@ html[data-shop-theme="Samedy"] :is(.method_delivery, .method_pickup) {
 }
 html[data-shop-theme="Samedy"] .method_selected { font-weight: 800; }
 html[data-shop-theme="Samedy"] .form_adress_container { gap: 12px; }
+html[data-shop-theme="Samedy"] .delivery_address_prompt {
+    background: var(--s-input);
+    color: var(--s-yellow);
+    border-radius: 4px;
+}
 html[data-shop-theme="Samedy"] :is(.form_user_adress, .form_shop_adress) {
     width: auto; flex: 1; min-width: 0; font-size: 16px; font-weight: 800; line-height: 1.35;
 }

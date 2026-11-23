@@ -282,7 +282,7 @@ async function create_basket(basket_list) { //Генерация корзины
             formData.method = 'delivery';
         };
 
-        formUserAdress.innerHTML = userAddress ?? 'Укажите адрес';
+        updateDeliveryAddressFields();
         formShopAdress.innerHTML = basket_list.pickupPointTitle + ' - ' + basket_list.pickupPointAddress;
 
         function createInputs(
@@ -688,36 +688,17 @@ async function createHours(intervals, nowDate, date, method, pickupPointId, rese
     }
 }
 
+function getBasketBaseDeliveryPrice() {
+    const full = basketMainList.deliveryFullPrice ?? selectedPickupPointData?.delivery_full_price;
+    const nearest = basketMainList.deliveryDiscountedPrice ?? selectedPickupPointData?.delivery_discounted_price;
+    const useNearest = !userAddress || selectedPickupPointData?.delivery_is_nearest === true;
+    return Number((useNearest ? nearest ?? full : full ?? nearest) ?? selectedPickupPointData?.delivery_price ?? 0);
+}
+
 function createPrice() {
-
-    console.log(selectedPickupPointData);
-
-    let fullDeliveryPrice;
-
-    const configuredPrice = selectedPickupPointData.delivery_is_nearest === false
-        ? basketMainList.deliveryFullPrice : basketMainList.deliveryDiscountedPrice;
-    if (configuredPrice != null) {
-        fullDeliveryPrice = Number(configuredPrice);
-    } else if (selectedPickupPointData.delivery_price != null) {
-        fullDeliveryPrice = parseFloat(selectedPickupPointData.delivery_price);
-    } else {
-        fullDeliveryPrice = parseFloat(basketMainList.deliveryDiscountedPrice) || 0;
-    }
-
-    if (basketMainList.minDiscountSumCheck) {
-        const discount = parseFloat(basketMainList.discountSum) || 0;
-        if (fullDeliveryPrice <= discount) {
-            fullDeliveryPrice = 0;
-        } else {
-            fullDeliveryPrice = fullDeliveryPrice - discount;
-        }
-    }
-
-    if (fullDeliveryPrice === 0) {
-        deliveryPrice.textContent = `Бесплатно`;
-    } else {
-        deliveryPrice.textContent = `${fullDeliveryPrice} ₽`;
-    }
+    const discount = basketMainList.minDiscountSumCheck ? Math.max(0, Number(basketMainList.discountSum ?? 0)) : 0;
+    const fullDeliveryPrice = Math.max(0, Math.round((getBasketBaseDeliveryPrice() - discount) * 100) / 100);
+    deliveryPrice.textContent = fullDeliveryPrice === 0 ? 'Бесплатно' : `${fullDeliveryPrice} ₽`;
 
     if (formData.method === 'delivery') {
         deliveryPriceContainer.classList.remove('hide');
@@ -753,11 +734,12 @@ function createPrice() {
         if (fullDeliveryPrice === 0) {
             deliveryNotificationPrice.textContent = `Доставка бесплатно`;
             deliveryNotificationHint.classList.add('hide');
-        } else if (!basketMainList.minDiscountSumCheck) {
+        } else if (!basketMainList.minDiscountSumCheck &&
+            Number(basketMainList.minDiscountSum) > Number(basketMainList.sum) && Number(basketMainList.discountSum) > 0) {
             deliveryNotificationPrice.textContent = `Доставка ${fullDeliveryPrice} ₽`;
             deliveryNotificationHint.textContent = `Ещё ${parseFloat(basketMainList.minDiscountSum) - basketMainList.sum} ₽ и доставка будет ${fullDeliveryPrice - parseFloat(basketMainList.discountSum) <= 0 ? 'бесплатной' : fullDeliveryPrice - parseFloat(basketMainList.discountSum) + ' ₽'}`;
             deliveryNotificationHint.classList.remove('hide');
-        } else if (basketMainList.minDiscountSumCheck) {
+        } else {
             deliveryNotificationPrice.textContent = `Доставка ${fullDeliveryPrice} ₽`;
             deliveryNotificationHint.classList.add('hide');
         }
@@ -770,7 +752,7 @@ function orderChecker() {
     if (formData.method == 'delivery' || formData.method === undefined) {
         if (deliveryCourierAvailabilityReady && Number(deliveryCourierPointId) === Number(selectedPickupPointData.id)
             && formData.icoDateDelivery && formData.payment
-            && userAddress !== undefined && formNoDelivery.classList.contains('hide') && (formData.phone && formData.phone.split('').length == 18)) {
+            && userAddress && formNoDelivery.classList.contains('hide') && (formData.phone && formData.phone.split('').length == 18)) {
             payBut.classList.remove('disactive_but');
             return true;
         } else {

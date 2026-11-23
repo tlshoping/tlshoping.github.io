@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Магазин</title>
-    <link rel="stylesheet" href="TL_shop.css?v=20261114-checkout">
-    <link rel="stylesheet" href="themes/samedy.css?v=20261108-point-pattern">
+    <link rel="stylesheet" href="TL_shop.css?v=20261123-delivery-icon">
+    <link rel="stylesheet" href="themes/samedy.css?v=20261123-delivery">
     <link rel="stylesheet" href="resilience.css?v=20261108">
     <link rel="stylesheet" href="inventory.css?v=20261111-initial-prices">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
@@ -331,9 +331,9 @@
                         </svg>
                     </div>
                     <div class="form_adress_container" id="formAdressContainer">
-                        <div class="form_user_adress" id="formUserAdress"></div>
+                        <div class="form_user_adress hide" id="formUserAdress"></div>
                         <div class="form_shop_adress hide" id="formShopAdress"></div>
-                        <svg class="form_adress_edit" id="formAdressEdit" width="24" height="24" viewBox="0 0 24 24"
+                        <svg class="form_adress_edit hide" id="formAdressEdit" width="24" height="24" viewBox="0 0 24 24"
                             fill="none" xmlns="http://www.w3.org/2000/svg">
                             <rect x="1" y="1" width="22" height="22" rx="3" stroke-width="2"></rect>
                             <path
@@ -341,7 +341,20 @@
                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
                         </svg>
                     </div>
-                    <div class="full_adress_form" id="fullAdressForm">
+                    <button type="button" class="delivery_address_prompt hide" id="deliveryAddressPrompt">
+                        <span>
+                            Укажите адрес доставки
+                            <small>Выберите адрес на карте, чтобы узнать точную стоимость</small>
+                        </span>
+                        <svg class="form_adress_edit" width="24" height="24" viewBox="0 0 24 24"
+                            fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="1" y="1" width="22" height="22" rx="3" stroke-width="2"></rect>
+                            <path
+                                d="M15.0779 6.50136C15.2368 6.34241 15.4255 6.21632 15.6332 6.1303C15.8409 6.04428 16.0635 6 16.2883 6C16.513 6 16.7356 6.04428 16.9433 6.1303C17.151 6.21632 17.3397 6.34241 17.4986 6.50136C17.6576 6.66031 17.7837 6.84901 17.8697 7.05669C17.9557 7.26436 18 7.48695 18 7.71174C18 7.93653 17.9557 8.15912 17.8697 8.3668C17.7837 8.57447 17.6576 8.76317 17.4986 8.92212L9.32855 17.0922L6 18L6.90779 14.6714L15.0779 6.50136Z"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                    </button>
+                    <div class="full_adress_form hide" id="fullAdressForm">
                         <div class="form_apartment">
                             <input class="input_apartment" id="inputApartment" maxlength="250" id="inputApartment">
                             <label class="label_apartment" id="labelApartment" for="inputApartment">Кв, офис</label>
@@ -359,7 +372,7 @@
                             <label class="label_doorphone" id="labelDoorphone" for="inputDoorphone">Домофон</label>
                         </div>
                     </div>
-                    <div class="form_comment" id="formComment">
+                    <div class="form_comment hide" id="formComment">
                         <textarea class="textarea_comment" id="textareaComment" maxlength="250"
                             id="textareaComment"></textarea>
                         <label class="label_comment" id="labelComment" for="textareaComment">Комментарий, например, как
@@ -703,13 +716,13 @@
     <script src="themes.js?v=20261106-mobile2" defer></script>
     <script src="main.js?v=20261108" defer></script>
     <script src="shopInfo.js?v=20261108" defer></script>
-    <script src="maps.js?v=20261114-checkout" defer></script>
+    <script src="maps.js?v=20261123-delivery" defer></script>
     <script src="catalogSearch.js?v=20261106" defer></script>
-    <script src="logistics.js?v=20261108" defer></script>
+    <script src="logistics.js?v=20261123-delivery" defer></script>
     <script src="user.js?v=20261108" defer></script>
     <script src="categories.js?v=20261111-documents" defer></script>
-    <script src="basket.js?v=20261114-checkout" defer></script>
-    <script src="order.js?v=20261114-checkout" defer></script>
+    <script src="basket.js?v=20261123-delivery" defer></script>
+    <script src="order.js?v=20261123-delivery" defer></script>
     <script src="profile.js?v=20261110-history-null" defer></script>
 
 </body>

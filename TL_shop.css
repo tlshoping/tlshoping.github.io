@@ -1374,6 +1374,42 @@ main::-webkit-scrollbar {
     justify-content: space-between;
 }
 
+.delivery_address_prompt {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 14px;
+    border: 2px solid currentColor;
+    border-radius: 8px;
+    background: #fff0ec;
+    color: #a62213;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.delivery_address_prompt:not(.hide) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.delivery_address_prompt > .form_adress_edit {
+    stroke: currentColor;
+}
+
+.delivery_address_prompt small {
+    display: block;
+    margin-top: 3px;
+    font-weight: 500;
+}
+
+.delivery_address_prompt:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
 .incorrect_text {
     color: #ff0000;
     margin-bottom: 10px;

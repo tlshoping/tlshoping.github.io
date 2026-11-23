@@ -249,31 +249,31 @@ searchMapContanerClose.addEventListener('click', () => {
 });
 
 function editAddressHeader(name, description, coords) {
-    userAddress = `${description}, ${name}`;
+    userAddress = [description, name].filter(Boolean).join(', ');
     addressHeaderText.textContent = name;
-    addressHeaderDescription.textContent = description;
+    addressHeaderDescription.textContent = description ?? '';
     if (coords) {
         userCoords = coords;
     };
+    if (typeof updateDeliveryAddressFields === 'function') updateDeliveryAddressFields();
+    if (typeof basketMainList !== 'undefined' && basketMainList && selectedPickupPointData) createPrice();
 }
 
 async function getAddressByCoords(longitude, latitude) {
     try {
         const json_data = await fetchYandexGeocode(`${longitude},${latitude}`);
+        if (userAddress) return;
         console.log(json_data.response);
         addressQuestion.classList.remove('hide');
         addressNotification.classList.add('hide');
-        addressQuestionDiscript.textContent = json_data.response.GeoObjectCollection.featureMember[0].GeoObject.name;
-        editAddressHeader(json_data.response.GeoObjectCollection.featureMember[0].GeoObject.name,
-            json_data.response.GeoObjectCollection.featureMember[0].GeoObject.description,
-            json_data.response.GeoObjectCollection.featureMember[0].GeoObject.Point.pos);
-        addressQuestionYes.addEventListener('click', () => {
-            updateUser(json_data.response.GeoObjectCollection.featureMember[0].GeoObject.description,
-                json_data.response.GeoObjectCollection.featureMember[0].GeoObject.name,
-                json_data.response.GeoObjectCollection.featureMember[0].GeoObject.Point.pos);
-            const [toLatitude, toLongitude] = json_data.response.GeoObjectCollection.featureMember[0].GeoObject.Point.pos.split(' ');
+        const { name, description, Point } = json_data.response.GeoObjectCollection.featureMember[0].GeoObject;
+        addressQuestionDiscript.textContent = name;
+        addressQuestionYes.onclick = () => {
+            editAddressHeader(name, description, Point.pos);
+            updateUser(description, name, Point.pos);
+            const [toLatitude, toLongitude] = Point.pos.split(' ');
             getNearestPoint(toLongitude, toLatitude);
-        });
+        };
     } catch (error) {
         console.error('Ошибка получения адреса по координатам:', error);
     }
@@ -418,10 +418,11 @@ async function getNearestPoint(toLongitude, toLatitude) {
 }
 
 function calculatePointDeliveryPrice(point, nearest, cartSum = 0) {
-    const base = Number((nearest ? point.delivery_discounted_price : point.delivery_full_price) ?? 0);
-    const threshold = point.min_discount_sum == null ? Infinity : Number(point.min_discount_sum);
-    const discount = cartSum >= threshold ? Number(point.discount_sum ?? 0) : 0;
-    return Math.max(0, base - discount);
+    const full = point.delivery_full_price ?? point.delivery_discounted_price ?? 0;
+    const base = Number(nearest ? point.delivery_discounted_price ?? full : full);
+    const threshold = Number(point.min_discount_sum ?? 0);
+    const discount = cartSum >= threshold ? Math.max(0, Number(point.discount_sum ?? 0)) : 0;
+    return Math.max(0, Math.round((base - discount) * 100) / 100);
 }
 
 function pickupPointsManage(pickupPointsList, type) { // Генерация точек самовывоза
@@ -437,27 +438,21 @@ function pickupPointsManage(pickupPointsList, type) { // Генерация то
         pickupElementsList[0].remove();
     }
     const visiblePoints = pickupPointsList.filter(point => point.is_active);
+    const addressMissing = typeof userAddress === 'undefined' || !userAddress;
     for (let i = 0; i < visiblePoints.length; i++) {
 
-        let deliveryPriceView = 'hide';
-        console.log(pickupPointsDataSort);
-        let deliveryPrice = 0;
-        visiblePoints[i].delivery_is_nearest = type === 'sort' && i === 0;
-        visiblePoints[i].delivery_price = Number((visiblePoints[i].delivery_is_nearest
-            ? visiblePoints[i].delivery_discounted_price : visiblePoints[i].delivery_full_price) ?? 0);
-        if (type == 'sort') {
-            deliveryPriceView = ''
-            const cart = typeof basketMainList === 'undefined' ? null : basketMainList;
-            const sum = Number(cart?.pickupPointId) === Number(visiblePoints[i].id) ? Number(cart.sum || 0) : 0;
-            deliveryPrice = calculatePointDeliveryPrice(visiblePoints[i], visiblePoints[i].delivery_is_nearest, sum);
-        }
+        const point = visiblePoints[i];
+        point.delivery_is_nearest = type === 'sort' && i === 0;
+        point.delivery_price = calculatePointDeliveryPrice(point, point.delivery_is_nearest, -Infinity);
+        const minPrice = calculatePointDeliveryPrice(point, addressMissing || point.delivery_is_nearest, Infinity);
+        const deliveryPriceView = point.method_delivery !== false && (type === 'sort' || addressMissing) ? '' : 'hide';
         
         let pickup = document.createElement('li');
         pickupList.append(pickup);
         pickup.outerHTML =
             `
         <li class="pickup" data-pickup-point-id="${visiblePoints[i].id}">
-            <p class="delivery_price ${deliveryPriceView}">Доставка ${deliveryPrice}₽</p>
+            <p class="delivery_price ${deliveryPriceView}">Доставка от ${minPrice} ₽</p>
             <div class="pickup_container" style="background-color: ${visiblePoints[i].background_color || 'rgb(237, 14, 0)'}">
                 <div class="icon_container">
                     <img src="${url + visiblePoints[i].logo}?t=${Date.now()}" class="pickup_icon"
@@ -470,6 +465,14 @@ function pickupPointsManage(pickupPointsList, type) { // Генерация то
         `
     };
     openPickupPointCatalog(visiblePoints);
+
+    if (typeof basketMainList !== 'undefined' && basketMainList?.items?.length && selectedPickupPointData) {
+        selectedPickupPointData = getPickupPointDataById(selectedPickupPointData.id);
+        if (selectedPickupPointData) {
+            createPrice();
+            orderChecker();
+        }
+    }
 
     startBasketRefresh();
 };

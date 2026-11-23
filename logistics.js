@@ -221,13 +221,18 @@ addressHeader.addEventListener('click', () => {
     mainPageBut.classList.add('active');
 });
 
-formAdressEdit.addEventListener('click', () => {
+const deliveryAddressPrompt = document.getElementById('deliveryAddressPrompt');
+
+function openDeliveryAddressMap() {
     hideAll();
     openMapPage();
     mainPageBut.classList.add('active');
     formUserAdress.classList.remove('incorrect_text');
     formAdressEdit.classList.remove('incorrect_svg');
-});
+}
+
+formAdressEdit.addEventListener('click', openDeliveryAddressMap);
+deliveryAddressPrompt.addEventListener('click', openDeliveryAddressMap);
 
 addressNotificationLater.addEventListener('click', () => {
     addressNotification.classList.remove('show');
@@ -300,20 +305,30 @@ formPath.addEventListener('click', () => {
     basketBut.classList.add('active');
 });
 
+function updateDeliveryAddressFields() {
+    const delivery = formData.method === 'delivery';
+    const pickup = formData.method === 'pickup';
+    const hasAddress = Boolean(userAddress);
+    const showDetails = delivery && hasAddress;
+    formUserAdress.textContent = userAddress || '';
+    formAdressDiscription.classList.toggle('hide', !pickup);
+    formShopAdress.classList.toggle('hide', !pickup);
+    formUserAdress.classList.toggle('hide', !showDetails);
+    formAdressEdit.classList.toggle('hide', !showDetails);
+    fullAdressForm.classList.toggle('hide', !showDetails);
+    formComment.classList.toggle('hide', !showDetails);
+    deliveryAddressPrompt.classList.toggle('hide', !delivery || hasAddress);
+}
+
 function changeMethodToDelivery() {
     methodDelivery.classList.add('method_selected');
     methodPickup.classList.remove('method_selected');
-    formAdressDiscription.classList.add('hide');
-    formAdressEdit.classList.remove('hide');
-    fullAdressForm.classList.remove('hide');
-    formComment.classList.remove('hide');
-    formUserAdress.classList.remove('hide');
-    formShopAdress.classList.add('hide');
     dateDeliveryForm.classList.remove('hide');
     datePickupForm.classList.add('hide');
     hoursDelivery.classList.remove('hide');
     hoursPickup.classList.add('hide');
     formData.method = 'delivery';
+    updateDeliveryAddressFields();
     formNoDelivery.classList.remove('hide_no_delivery');
     deliveryPriceContainer.classList.remove('hide');
     updateDeliveryPaymentOptions();
@@ -328,17 +343,12 @@ methodDelivery.addEventListener('click', () => {
 function changeMethodToPickup() {
     methodDelivery.classList.remove('method_selected');
     methodPickup.classList.add('method_selected');
-    formAdressDiscription.classList.remove('hide');
-    formAdressEdit.classList.add('hide');
-    fullAdressForm.classList.add('hide');
-    formComment.classList.add('hide');
-    formUserAdress.classList.add('hide');
-    formShopAdress.classList.remove('hide');
     dateDeliveryForm.classList.add('hide');
     datePickupForm.classList.remove('hide');
     hoursDelivery.classList.add('hide');
     hoursPickup.classList.remove('hide');
     formData.method = 'pickup';
+    updateDeliveryAddressFields();
     formNoDelivery.classList.add('hide_no_delivery');
     updateDeliveryPaymentOptions();
     createPrice();
@@ -682,8 +692,12 @@ payBut.addEventListener('click', () => {
                 behavior: 'smooth', // плавная прокрутка
                 block: 'start'      // выравнивание по верхней границе
             });
-            formUserAdress.classList.add('incorrect_text');
-            formAdressEdit.classList.add('incorrect_svg');
+            if (!userAddress) {
+                deliveryAddressPrompt.focus({ preventScroll: true });
+            } else {
+                formUserAdress.classList.add('incorrect_text');
+                formAdressEdit.classList.add('incorrect_svg');
+            }
             return;
         }
         if (!(formData.phone && formData.phone.split('').length == 18)) {
