@@ -146,8 +146,9 @@ function admAddCategory(pickupPointData) {
     });
 };
 
-function admChangeCategory(pickupPointData) {
+function admChangeCategory(pickupPointData, catalog = []) {
     let cartInfo = document.getElementsByClassName('cart_info_change');
+    const cards = new Map(catalog.map(item => [String(item.id),item]));
     for (let i = 0; i < cartInfo.length; i++) {
         let cartAdmImg = document.getElementsByClassName('cart_img_change')[i];
         let cartImgNone = document.getElementsByClassName('cart_img_none_change')[i];
@@ -157,8 +158,48 @@ function admChangeCategory(pickupPointData) {
         let cartPriceInput = document.getElementsByClassName('cart_price_input_change')[i];
         let saveCategory = document.getElementsByClassName('save_category_change')[i];
         let imgBase64;
+        let imageAction;
+        const card = cards.get(cartInfo[i].id.split('_')[1]);
+        if (card && ['owner','admin','logistician'].includes(user_data.data.status)) {
+            const label = document.createElement('label');
+            label.className = 'gift-hint';
+            label.textContent = 'Какое фото изменить: ';
+            imageAction = document.createElement('select');
+            imageAction.add(new Option('Общее для всех тем','common'));
+            for (const theme of ['TL','Samedy']) {
+                const exists = Boolean(card.image_theme_paths?.[theme]?.large);
+                imageAction.add(new Option(`${theme}: ${exists?'заменить отдельное фото':'задать отдельное фото'}`,theme));
+                if (exists) imageAction.add(new Option(`${theme}: вернуть общее фото`,`reset-${theme}`));
+            }
+            label.append(imageAction);
+            cartInfo[i].prepend(label);
+            imageAction.addEventListener('change',() => {
+                const action=imageAction.value, reset=action.startsWith('reset-');
+                fileInput.disabled=reset;
+                if (reset) {
+                    fileInput.value='';
+                    imgBase64=undefined;
+                }
+                updateImagePreview();
+                addCartCheker();
+            });
+        }
+
+        function updateImagePreview() {
+            const action=imageAction?.value;
+            const image=action==='common' || action?.startsWith('reset-') ? card?.image_common :
+                (card?.image_theme_paths?.[action]?.large || card?.image_common);
+            if (imgBase64 || image) cartAdmImg.src=imgBase64 || url+image;
+            cartAdmImg.classList.toggle('hide',!imgBase64 && !image);
+            cartImgNone.classList.toggle('hide',Boolean(imgBase64 || image));
+        }
 
         function addCartCheker() {
+            const needsImage=['TL','Samedy'].includes(imageAction?.value);
+            if (!imgBase64 && (needsImage || fileInput.files.length)) {
+                saveCategory.classList.add('disactive_but');
+                return;
+            }
 
             if (cartInfo[i].id.split('_')[0] == 'category') {
                 if (cartNameInput.value != '') {
@@ -177,14 +218,15 @@ function admChangeCategory(pickupPointData) {
         };
 
         fileInput.addEventListener('change', function (e) {
+            imgBase64=undefined;
             const file = e.target.files[0];
             if (file) {
                 const reader = new FileReader();
                 reader.onload = function (event) {
+                    if (fileInput.files[0]!==file) return;
                     imgBase64 = event.target.result;
-                    cartAdmImg.src = imgBase64;
-                    cartAdmImg.classList.remove('hide');
-                    cartImgNone.classList.add('hide');
+                    updateImagePreview();
+                    addCartCheker();
                 };
                 reader.readAsDataURL(file);
             };
@@ -206,10 +248,11 @@ function admChangeCategory(pickupPointData) {
         saveCategory.addEventListener('click', () => {
             categoryList = document.getElementsByClassName('category_list')[0];
             if (!saveCategory.classList.contains('disactive_but')) {
+                const action=imageAction?.value;
                 if (cartInfo[i].id.split('_')[0] == 'category') {
-                    create_category(pickupPointData, cartInfo[i].id.split('_')[1], 0, cartNameInput.value, categoryList.id, cartDiscriptInput.value, imgBase64);
+                    create_category(pickupPointData, cartInfo[i].id.split('_')[1], 0, cartNameInput.value, categoryList.id, cartDiscriptInput.value, imgBase64, undefined, undefined, action);
                 } else if (cartInfo[i].id.split('_')[0] == 'product') {
-                    create_category(pickupPointData, cartInfo[i].id.split('_')[1], 7, cartNameInput.value, categoryList.id, cartDiscriptInput.value, imgBase64, undefined, cartPriceInput.value);
+                    create_category(pickupPointData, cartInfo[i].id.split('_')[1], 7, cartNameInput.value, categoryList.id, cartDiscriptInput.value, imgBase64, undefined, cartPriceInput.value, action);
                 };
             }
         })
@@ -217,7 +260,7 @@ function admChangeCategory(pickupPointData) {
 }
 
 const catalogEditsInFlight = new Set();
-async function create_category(pickupPointData, id, type, title, category_id, description, img, count, price) {
+async function create_category(pickupPointData, id, type, title, category_id, description, img, count, price, imageAction) {
     const key = `${pickupPointData.id}:${id}:${category_id}`;
     if (catalogEditsInFlight.has(key)) return;
     catalogEditsInFlight.add(key);
@@ -229,6 +272,7 @@ async function create_category(pickupPointData, id, type, title, category_id, de
         category_id: parseInt(category_id),
         description: description,
         img_file: img,
+        image_action: imageAction,
         count: count,
         price: price,
         pickup_point_id: pickupPointData.id,

@@ -226,7 +226,8 @@
                 });
                 toggle.setAttribute('aria-expanded','false');
                 name.append(toggle);
-                const detail=node('td',`${current.count} поз. · +${current.incoming.quantity} / −${current.outgoing.quantity} ед.`);
+                const cost = ({cost,unknownCost,quantity}) => totalMoney(cost,unknownCost,quantity);
+                const detail=node('td',`${current.count} поз. · Пополнение: ${current.incoming.quantity} ед., закупка ${cost(current.incoming)} · Списание: ${current.outgoing.quantity} ед., закупка ${cost(current.outgoing)}`);
                 detail.colSpan=4;row.append(detail);
             } else {
                 name.textContent=item.title;

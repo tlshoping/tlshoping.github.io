@@ -395,13 +395,13 @@ function create_categories(json_data, category_id, type, searchRequest, pickupPo
                     </div>
                 </article>`
         admAddCategory(pickupPointData);
-        admChangeCategory(pickupPointData);
+        admChangeCategory(pickupPointData,json_data);
         admManageCategory(pickupPointData);
         admBulkCategoryPrice(pickupPointData);
         admBulkCategoryDescription(pickupPointData);
     }
     if (user_data.data.status == 'manager' || logisticEditor) {
-        admChangeCategory(pickupPointData);
+        admChangeCategory(pickupPointData,json_data);
     }
     for (const image of category_list.querySelectorAll('.img')) {
         image.addEventListener('error', () => showMissingCatalogImage(image), { once: true });
