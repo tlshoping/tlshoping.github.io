@@ -3,7 +3,7 @@
     function load(name) {
         if (!loaded.has(name)) loaded.set(name, new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            const version=name==='inventoryDocuments.js'?'20261119-writeoff-prices':
+            const version=name==='inventoryDocuments.js'?'20261129-receipt-tree':
                 name==='gifts.js'?'20261118-gift-initial-prices':'20261111-initial-prices';
             script.src = `${name}?v=${version}`;
             script.onerror = () => {
@@ -25,8 +25,9 @@
         async staff(role) {
             if (!['owner', 'admin', 'manager', 'logistician'].includes(role)) return;
             await load('admin.js');
-            await Promise.all([load('gifts.js'), ...(['owner', 'admin'].includes(role)
-                ? [load('pointBranding.js'), load('inventoryDocuments.js')] : [])]);
+            await Promise.all([load('gifts.js'),
+                ...(['owner', 'admin'].includes(role) ? [load('pointBranding.js')] : []),
+                ...(role !== 'manager' ? [load('inventoryDocuments.js')] : [])]);
         },
         gifts: () => load('gifts.js')
     };

@@ -32,6 +32,22 @@ html[data-shop-theme="Samedy"] .inventory-bulk .gift-button { background: var(--
 .inventory-card [hidden],.inventory-panel [hidden] { display: none !important; }
 .inventory-document { border: 1px solid #cbd2da; border-radius: 8px; padding: 12px; margin: 12px 0; }
 .inventory-document summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.inventory-table-scroll { overflow-x: auto; margin: 12px 0; }
+.inventory-document-table { width: 100%; min-width: 480px; border-collapse: collapse; }
+.inventory-document-table caption { text-align: left; font-weight: 700; padding: 8px 0; }
+.inventory-document-table :is(th,td) {
+    border: 1px solid #cbd2da; padding: 8px; text-align: left; overflow-wrap: anywhere;
+}
+.inventory-document-table th[scope="row"] { padding-inline-start: calc(8px + 8px * var(--inventory-depth, 0)); }
+.inventory-tree-category { background-color: #eff2f5; }
+.inventory-tree-category button.gift-button {
+    border: 0; padding: 4px; min-height: 34px; background: transparent; color: inherit;
+    text-align: start; font: inherit; cursor: pointer;
+}
+.inventory-tree-category button::before { content: '▸ '; }
+.inventory-tree-category button[aria-expanded="true"]::before { content: '▾ '; }
+html[data-shop-theme="Samedy"] .inventory-tree-category { background-color: var(--s-input); }
+html[data-shop-theme="Samedy"] .inventory-document-table :is(th,td) { border-color: var(--s-line); }
 .inventory-card .inventory-row { margin: 10px 0; padding: 10px; border-bottom: 1px solid #cbd2da; }
 .inventory-card :disabled { opacity: .55; }
 html[data-shop-theme="Samedy"] .inventory-card select { background: var(--s-input); color: var(--s-paper); border-color: var(--s-line); }

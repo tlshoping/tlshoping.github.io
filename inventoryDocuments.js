@@ -1,6 +1,7 @@
 (() => {
     const states = new Map();
-    const allowed = () => ['owner','admin'].includes(user_data?.data?.status);
+    const allowed = point => ['owner','admin'].includes(user_data?.data?.status) ||
+        (user_data?.data?.status === 'logistician' && point?.assignedCatalogPoint === true);
     const money = n => n == null ? 'неизвестна' : `${Number(n).toFixed(2)} ₽`;
     const labels = {receive:'Пополнение',writeoff:'Списание',cost:'Назначение неизвестной стоимости'};
     const node = (tag,text,cls) => {
@@ -110,23 +111,6 @@
         if (s.message) message(s,s.message,s.error);
         return v;
     }
-    function entries(s,receipt,items=receipt.items || [],canRemove=false) {
-        const list=node('div');
-        for (const item of items) {
-            const row=node('div',null,'inventory-row');
-            const source=item.source_lot_id?` · из партии #${item.source_lot_id}`:'';
-            row.append(node('p',`${receipt.is_initial && item.kind==='receive'?'Начальный остаток / история':labels[item.kind] || item.kind}: ${item.title} · Категория: ${item.category || 'Без категории'}\n`+
-                (item.kind==='cost'?`Неизвестные цены остатков и продаж → ${money(item.unit_cost)}`:
-                    `${item.quantity} × ${money(item.unit_cost)}${source}${item.kind==='receive' && receipt.status==='completed'?` · осталось ${item.remaining}`:''}`)));
-            if (item.note) row.append(node('p',item.note,'gift-hint'));
-            if (canRemove) row.append(button('Убрать строку',()=>{
-                if (confirm('Убрать строку из незавершённого поступления?')) run(s,'inventory-document-remove',{receipt_id:receipt.id,id:item.id});
-            }));
-            list.append(row);
-        }
-        if (!items.length) list.append(node('p','Изменений пока нет','gift-hint'));
-        return list;
-    }
     function receiptTotals(items,kind=null) {
         const totals={quantity:0,cost:0,retail:0,unknownCost:0,unknownRetail:0};
         for (const item of items) {
@@ -148,12 +132,121 @@
         if (unknown && unknown===quantity) return `неизвестна (${unknown} ед.)`;
         return `${money(cents/100)}${unknown?` + неизвестна для ${unknown} ед.`:''}`;
     }
-    function receiptValues(totals) {
-        return `Закупочная: ${totalMoney(totals.cost,totals.unknownCost,totals.quantity)} · `+
-            `Розничная (текущие цены): ${totalMoney(totals.retail,totals.unknownRetail,totals.quantity)}`;
+    function valueCells(totals) {
+        return [totalMoney(totals.cost,totals.unknownCost,totals.quantity),
+            totalMoney(totals.retail,totals.unknownRetail,totals.quantity)];
+    }
+    function table(headers,caption) {
+        const wrapper=node('div',null,'inventory-table-scroll'), grid=node('table',null,'inventory-document-table');
+        const head=node('thead'),columns=node('tr'),body=node('tbody');
+        for (const label of headers) {
+            const th=node('th',label);th.scope='col';columns.append(th);
+        }
+        head.append(columns);grid.append(node('caption',caption),head,body);wrapper.append(grid);
+        return {wrapper,body};
+    }
+    function summaryTable(receipt,items) {
+        const {wrapper,body}=table(['Операция','Кол-во','Закупочная стоимость','Розничная (текущие цены)'],'Статистика поставки');
+        const incoming=receiptTotals(items,'receive'),outgoing=receiptTotals(items,'writeoff');
+        for (const [title,quantity,...values] of [
+            [receipt.is_initial?'Начальный остаток / история':'Пополнение',incoming.quantity,...valueCells(incoming)],
+            ['Списание',outgoing.quantity,...valueCells(outgoing)],
+            ...(!receipt.is_initial?[['Изменение остатка',incoming.quantity-outgoing.quantity,'—','—']]:[]),
+            ...(items.some(item=>item.kind==='cost')?[['Назначение цены',items.filter(item=>item.kind==='cost').length,'—','—']]:[])
+        ]) {
+            const row=node('tr'),th=node('th',title);th.scope='row';
+            row.append(th,...[quantity,...values].map(value=>node('td',value)));
+            body.append(row);
+        }
+        return wrapper;
+    }
+    function entries(s,receipt,items,categories,canRemove) {
+        if (!items.length) return node('p','Изменений пока нет','gift-hint');
+        const {wrapper,body}=table(['Категория / позиция','Операция','Кол-во','Закупочная за ед.','Детали'],'Позиции поставки');
+        const byId=new Map(categories.map(row=>[Number(row.id),row]));
+        const root={children:new Map(),items:[]};
+        const group=(branch,key,title)=>{
+            if (!branch.children.has(key)) branch.children.set(key,{title,children:new Map(),items:[]});
+            return branch.children.get(key);
+        };
+        for (const item of items) {
+            const chain=[],visited=new Set();
+            let id=Number(item.category_id),branch=root;
+            while (byId.has(id) && !visited.has(id)) {
+                visited.add(id);const category=byId.get(id);
+                chain.push(category);id=Number(category.category_id);
+            }
+            if (item.gift_only || !chain.length) {
+                const title=item.gift_only?'Подарочные товары':item.category || 'Без категории';
+                branch=group(root,`other:${title}`,title);
+            } else {
+                for (const category of chain.reverse()) branch=group(branch,Number(category.id),category.title);
+            }
+            branch.items.push(item);
+        }
+        const collator=new Intl.Collator('ru',{sensitivity:'base',numeric:true});
+        const ordered=[],pending=[{branch:root,depth:-1}];
+        while (pending.length) {
+            const current=pending.pop();
+            ordered.push(current);
+            if (current.item) continue;
+            const children=[...current.branch.children.values()].map(branch=>({branch,title:branch.title}));
+            children.push(...current.branch.items.map(item=>({item,title:item.title})));
+            children.sort((a,b)=>collator.compare(a.title,b.title));
+            for (let i=children.length-1;i>=0;i--) {
+                const child=children[i]; pending.push({...child,depth:current.depth+1,parent:current});
+            }
+        }
+        for (let i=ordered.length-1;i>0;i--) {
+            const current=ordered[i];
+            current.incoming ??= receiptTotals(current.item?[current.item]:[],'receive');
+            current.outgoing ??= receiptTotals(current.item?[current.item]:[],'writeoff');
+            current.count=(current.count || 0)+(current.item?1:0);
+            const parent=current.parent;
+            parent.count=(parent.count || 0)+current.count;
+            for (const kind of ['incoming','outgoing']) {
+                parent[kind] ??= receiptTotals([]);
+                for (const key of Object.keys(parent[kind])) parent[kind][key]+=current[kind][key];
+            }
+        }
+        function updateVisibility() {
+            for (let i=1;i<ordered.length;i++) {
+                const current=ordered[i],parent=current.parent;
+                current.row.hidden=parent.branch!==root && (parent.row.hidden || !parent.open);
+            }
+        }
+        for (const current of ordered.slice(1)) {
+            const {item,branch,depth}=current,row=node('tr'),name=node('th');
+            name.scope='row';name.style.setProperty('--inventory-depth',Math.min(depth,8));
+            row.append(name);current.row=row;
+            if (branch) {
+                row.className='inventory-tree-category';
+                const toggle=button(branch.title,()=>{
+                    current.open=!current.open;toggle.setAttribute('aria-expanded',String(current.open));updateVisibility();
+                });
+                toggle.setAttribute('aria-expanded','false');
+                name.append(toggle);
+                const detail=node('td',`${current.count} поз. · +${current.incoming.quantity} / −${current.outgoing.quantity} ед.`);
+                detail.colSpan=4;row.append(detail);
+            } else {
+                name.textContent=item.title;
+                const details=node('td');
+                const context=[item.source_lot_id?`Из партии #${item.source_lot_id}`:'',
+                    item.kind==='receive' && receipt.status==='completed'?`Осталось ${item.remaining}`:'',item.note].filter(Boolean);
+                if (context.length) details.append(node('span',context.join(' · ')));
+                if (canRemove) details.append(button('Убрать строку',()=>{
+                    if (confirm('Убрать строку из незавершённого поступления?')) run(s,'inventory-document-remove',{receipt_id:receipt.id,id:item.id});
+                }));
+                row.append(node('td',receipt.is_initial && item.kind==='receive'?'Начальный остаток / история':labels[item.kind] || item.kind),
+                    node('td',item.kind==='cost'?'—':item.quantity),node('td',money(item.unit_cost)),details);
+            }
+            body.append(row);
+        }
+        updateVisibility();
+        return wrapper;
     }
     function history(s,container,data,productId=null) {
-        const expanded=new Set([...container.querySelectorAll('details[open]')].map(el=>el.dataset.id));
+        const expanded=new Set([...container.querySelectorAll('.inventory-document[open]')].map(el=>el.dataset.id));
         const fragment=document.createDocumentFragment();
         for (const receipt of data.receipts) {
             const items=productId==null?(receipt.items || []):(receipt.items || []).filter(item=>Number(item.catalog_id)===productId);
@@ -161,22 +254,15 @@
             const detail=node('details',null,'inventory-document');
             detail.dataset.id=String(receipt.id);detail.open=expanded.has(String(receipt.id));
             const status=receipt.cancelled_at?'завершена · отменена':receipt.status==='draft'?'не завершена':'завершена';
-            const totals=receiptTotals(items);
-            detail.append(node('summary',`${receipt.name || receipt.supplier || 'Поступление'} #${receipt.id} · ${status} · `+
-                `Позиций: ${items.length} · ${receiptValues(totals)}`));
+            detail.append(node('summary',`${receipt.name || receipt.supplier || 'Поступление'} #${receipt.id} · ${status}`));
             const expand=event=>{
                 if ((event && !detail.isConnected) || !detail.open || detail.dataset.loaded) return;
                 detail.dataset.loaded='true';
                 detail.append(node('p',new Date(receipt.created_at).toLocaleString('ru-RU'),'gift-hint'));
                 if (receipt.note) detail.append(node('p',receipt.note));
                 if (receipt.is_initial) detail.append(node('p','Оценка существующих остатков и истории не увеличивает количество товаров.','gift-hint'));
-                else {
-                    const incoming=receiptTotals(items,'receive'),outgoing=receiptTotals(items,'writeoff');
-                    detail.append(node('p',`Пополнение: ${incoming.quantity} ед. · ${receiptValues(incoming)}\n`+
-                        `Списание: ${outgoing.quantity} ед. · ${receiptValues(outgoing)}\n`+
-                        `Изменение остатка: ${incoming.quantity-outgoing.quantity} ед.`));
-                }
-                detail.append(entries(s,receipt,items,productId==null && receipt.status==='draft'));
+                detail.append(summaryTable(receipt,items),
+                    entries(s,receipt,items,data.categories || [],productId==null && receipt.status==='draft'));
                 if (productId==null && !receipt.cancelled_at && items.some(item=>
                     item.kind==='receive' || (receipt.status==='draft' && item.kind==='cost') ||
                     (item.kind==='writeoff' && item.unit_cost==null))) {
@@ -378,15 +464,15 @@
         trap(overlay,close);close.focus();loadRows();
     }
     window.mountInventoryProduct=(point,card,id)=>{
-        if (!allowed()) return;
+        if (!allowed(point)) return;
         const s=state(point);mountProduct(s,card,id);load(s);
     };
     window.openGiftInitialPrices=point=>{
-        if (!allowed()) return;
+        if (!allowed(point)) return;
         openInitial(state(point),null,true);
     };
     window.mountInventoryManagement=point=>{
-        if (!allowed()) return;
+        if (!allowed(point)) return;
         const s=state(point),path=document.getElementById('mainPath') || document.querySelector('.path');
         if (path && !path.querySelector('[data-inventory-documents]')) {
             const toolbar=node('div',null,'gift-toolbar');toolbar.dataset.inventoryDocuments='true';

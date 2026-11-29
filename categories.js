@@ -6,6 +6,7 @@ async function getCatalog(pickupPointData) {
         secret_key: user_data.data.secret_key
     };
     const payload = await shopApi('get-category', postData, { validate: value => Array.isArray(value.data) });
+    pickupPointData.assignedCatalogPoint = payload.assigned_catalog_point === true;
     const json_data = payload.data;
 
     console.log(json_data);
@@ -26,6 +27,7 @@ function showMissingCatalogImage(image) {
 }
 
 function create_categories(json_data, category_id, type, searchRequest, pickupPointData) { //создание категорий
+    const logisticEditor = user_data.data.status === 'logistician' && pickupPointData.assignedCatalogPoint === true;
     if (category_id == 0 && type != 'search') {
         common_json_data = json_data;
         search_manage(pickupPointData);
@@ -83,7 +85,7 @@ function create_categories(json_data, category_id, type, searchRequest, pickupPo
         let adminHide = 'hide';
         let managerHide = '';
         let userHide = '';
-        if (user_data.data.status == 'admin' || user_data.data.status == 'owner') {
+        if (user_data.data.status == 'admin' || user_data.data.status == 'owner' || logisticEditor) {
             hide = false;
             adminHide = '';
             userHide = 'hide';
@@ -92,7 +94,7 @@ function create_categories(json_data, category_id, type, searchRequest, pickupPo
                 show_eye = 'hide';
                 hide_eye = '';
             }
-        } else if (user_data.data.status === 'manager' || user_data.data.status === 'logistician') {
+        } else if (user_data.data.status === 'manager') {
 
             hide = false;
             adminHide = '';
@@ -114,7 +116,7 @@ function create_categories(json_data, category_id, type, searchRequest, pickupPo
                         <div class="info">
                             <p class="name">${json_data[i]['title']}</p>
                             <p class="discript">${discript}</p>
-                            <div class="manage_category ${adminHide} ${managerHide}">
+                            <div class="manage_category ${adminHide} ${managerHide} ${logisticEditor ? 'hide' : ''}">
                                 <svg class="remove_category_svg" width="25" height="25" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <path d="M8.9375 28C8.21563 28 7.59744 27.7387 7.08294 27.216C6.56844 26.6933 6.31163 26.0658 6.3125 25.3333V8H6C5.44772 8 5 7.55228 5 7C5 6.44772 5.44772 6 6 6H11.5625V5C11.5625 4.44772 12.0102 4 12.5625 4H18.4375C18.9898 4 19.4375 4.44772 19.4375 5V6H25C25.5523 6 26 6.44772 26 7C26 7.55228 25.5523 8 25 8H24.6875V25.3333C24.6875 26.0667 24.4303 26.6947 23.9158 27.2173C23.4013 27.74 22.7835 28.0009 22.0625 28H8.9375ZM22.7158 8H8.5V26L22.7158 26V8ZM12 21.6667C12 22.219 12.4477 22.6667 13 22.6667C13.5523 22.6667 14 22.219 14 21.6667V11.6667C14 11.1144 13.5523 10.6667 13 10.6667C12.4477 10.6667 12 11.1144 12 11.6667V21.6667ZM17 21.6667C17 22.219 17.4477 22.6667 18 22.6667C18.5523 22.6667 19 22.219 19 21.6667V11.6667C19 11.1144 18.5523 10.6667 18 10.6667C17.4477 10.6667 17 11.1144 17 11.6667V21.6667Z"></path>
                                 </svg>
@@ -178,7 +180,7 @@ function create_categories(json_data, category_id, type, searchRequest, pickupPo
                         <div class="save_category_change disactive_but ${adminHide} ${managerHide}" type="button">
                             <p class="save_category_text">Сохранить</p>
                         </div>
-                        <div class="bulk_price_section ${adminHide} ${managerHide}" data-category-id="${json_data[i]['id']}">
+                        <div class="bulk_price_section ${adminHide} ${managerHide} ${logisticEditor ? 'hide' : ''}" data-category-id="${json_data[i]['id']}">
                             <p class="bulk_price_title">Массово изменить цены</p>
                             <p class="bulk_price_hint">Применится ко всем товарам в этой категории и вложенных подкатегориях.</p>
                             <select class="bulk_price_mode">
@@ -191,7 +193,7 @@ function create_categories(json_data, category_id, type, searchRequest, pickupPo
                                 <p class="save_category_text">Применить ко всем товарам</p>
                             </div>
                         </div>
-                        <div class="bulk_description_section ${adminHide} ${managerHide}" data-category-id="${json_data[i]['id']}">
+                        <div class="bulk_description_section ${adminHide} ${managerHide} ${logisticEditor ? 'hide' : ''}" data-category-id="${json_data[i]['id']}">
                             <p class="bulk_price_title">Массово изменить описания</p>
                             <p class="bulk_price_hint">Новое описание применится ко всем товарам в этой категории и вложенных подкатегориях.</p>
                             <textarea class="bulk_description_input" placeholder="Введите новое описание для всех товаров" rows="5"></textarea>
@@ -398,7 +400,7 @@ function create_categories(json_data, category_id, type, searchRequest, pickupPo
         admBulkCategoryPrice(pickupPointData);
         admBulkCategoryDescription(pickupPointData);
     }
-    if (user_data.data.status == 'manager' || user_data.data.status == 'logistician') {
+    if (user_data.data.status == 'manager' || logisticEditor) {
         admChangeCategory(pickupPointData);
     }
     for (const image of category_list.querySelectorAll('.img')) {
