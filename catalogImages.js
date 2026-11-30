@@ -70,20 +70,27 @@
             setBusy(true);
             setStatus('Собираю архив…');
             try {
-                const response = await fetch(api('catalog-images'), { shop: { timeout: 900000, deduplicate: false } });
-                if (!response.ok) {
-                    const payload = await response.json().catch(() => ({}));
-                    throw new Error(payload.error || 'Не удалось выгрузить архив');
+                const url = api('catalog-images');
+                const webApp = window.Telegram?.WebApp;
+                if (webApp && typeof webApp.downloadFile === 'function') {
+                    await webApp.downloadFile({ url, file_name: 'catalog-images.zip' });
+                    setStatus('Загрузка запущена. Файл появится в загрузках Telegram.');
+                } else {
+                    const response = await fetch(url, { shop: { timeout: 900000, deduplicate: false } });
+                    if (!response.ok) {
+                        const payload = await response.json().catch(() => ({}));
+                        throw new Error(payload.error || 'Не удалось выгрузить архив');
+                    }
+                    const blob = await response.blob();
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = 'catalog-images.zip';
+                    document.body.append(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                    setStatus('Архив выгружен');
                 }
-                const blob = await response.blob();
-                const link = document.createElement('a');
-                link.href = URL.createObjectURL(blob);
-                link.download = 'catalog-images.zip';
-                document.body.append(link);
-                link.click();
-                link.remove();
-                setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-                setStatus('Архив выгружен');
             } catch (error) {
                 setStatus(error.message, true);
             } finally {
