@@ -10,6 +10,16 @@ let cartPendingWrites = 0;
 let cartRevision = 0;
 let cartNeedsReconcile = false;
 const validCart = value => Boolean(value.data && Array.isArray(value.data.items));
+
+let appliedPromoCode = null;
+let appliedPromoData = null;
+
+function getAppliedPromo() {
+    const promo = basketMainList?.promo;
+    if (promo?.valid) return promo;
+    if (appliedPromoData?.valid) return appliedPromoData;
+    return null;
+}
 function renderBasketState(data) {
     if (document.getElementById('loading')?.dataset.checkoutLock === 'true') return;
     // Checkout-hour loading must not hold the cart mutation queue or the whole-page spinner.
@@ -23,7 +33,9 @@ function get_basket({ reconcile = false, background = false } = {}) {
     const revision = cartRevision;
     cartReadPromise = (async () => {
         try {
-            const payload = await shopApi('get-cart', { bot_id, user_secret_key: user_data.data.secret_key }, { validate: validCart });
+            const cartData = { bot_id, user_secret_key: user_data.data.secret_key };
+            if (appliedPromoCode) cartData.promo_code = appliedPromoCode;
+            const payload = await shopApi('get-cart', cartData, { validate: validCart });
             if (revision !== cartRevision) return null;
             basketMainList = payload.data;
             cartNeedsReconcile = false;
@@ -49,8 +61,12 @@ function mutateCart(name, data) {
             if (cartReadPromise) await cartReadPromise;
             if (cartNeedsReconcile && !(await get_basket({ reconcile: true }))) return;
             const payload = await shopApi(name, { bot_id, user_secret_key: user_data.data.secret_key, ...data }, { validate: validCart });
-            basketMainList = payload.data;
-            renderBasketState(payload.data);
+            if (appliedPromoCode) {
+                await get_basket({ reconcile: true });
+            } else {
+                basketMainList = payload.data;
+                renderBasketState(payload.data);
+            }
             return payload.data;
         } catch (error) {
             cartNeedsReconcile = true;
@@ -69,6 +85,65 @@ function removeProduct(product_id, pickupPointId, count = 1) {
     return mutateCart('cart-remove', { catalog_id: product_id, pickup_point_id: pickupPointId, count });
 }
 function delete_all_product() { return mutateCart('remove-all-cart', {}); }
+
+function setPromoError(message) {
+    const input = document.getElementById('promoCodeInput');
+    const error = document.getElementById('promoCodeError');
+    input?.classList.toggle('input_incorrect', Boolean(message));
+    if (error) {
+        error.textContent = message || '';
+        error.classList.toggle('hide', !message);
+    }
+}
+
+function refreshPromoButton() {
+    const apply = document.getElementById('promoCodeApply');
+    if (!apply) return;
+    if (appliedPromoCode) {
+        apply.textContent = 'Убрать';
+        apply.classList.remove('disactive');
+    } else {
+        apply.textContent = 'Применить';
+        apply.classList.add('disactive');
+    }
+}
+
+async function applyPromoCode(code) {
+    const value = String(code ?? '').trim();
+    if (!value) {
+        if (appliedPromoCode) {
+            appliedPromoCode = null;
+            appliedPromoData = null;
+            setPromoError('');
+            refreshPromoButton();
+            await get_basket({ reconcile: true });
+        } else {
+            setPromoError('Введите промокод');
+        }
+        return;
+    }
+
+    appliedPromoCode = value;
+    appliedPromoData = null;
+    setPromoError('');
+    try {
+        await get_basket({ reconcile: true });
+        const promo = basketMainList?.promo;
+        if (promo?.valid) {
+            appliedPromoData = promo;
+            if (promoCodeInput) promoCodeInput.value = value;
+            refreshPromoButton();
+        } else {
+            appliedPromoCode = null;
+            setPromoError(promo?.reason || 'Промокод недействителен');
+            refreshPromoButton();
+        }
+    } catch (error) {
+        appliedPromoCode = null;
+        setPromoError('Не удалось проверить промокод');
+        refreshPromoButton();
+    }
+}
 
 function startBasketRefresh(immediate = false) {
     clearTimeout(basketUpdateInterval);
@@ -697,7 +772,15 @@ function getBasketBaseDeliveryPrice() {
 
 function createPrice() {
     const discount = basketMainList.minDiscountSumCheck ? Math.max(0, Number(basketMainList.discountSum ?? 0)) : 0;
-    const fullDeliveryPrice = Math.max(0, Math.round((getBasketBaseDeliveryPrice() - discount) * 100) / 100);
+    const promo = getAppliedPromo();
+    const promoDiscount = promo ? Math.max(0, Number(promo.discount) || 0) : 0;
+    const promoDeliveryFree = promo ? Boolean(promo.deliveryFree) : false;
+
+    const isStaff = ['owner', 'admin', 'manager', 'courier'].includes(basketMainList.status);
+    promoForm?.classList.toggle('hide', isStaff);
+
+    let fullDeliveryPrice = Math.max(0, Math.round((getBasketBaseDeliveryPrice() - discount) * 100) / 100);
+    if (promoDeliveryFree) fullDeliveryPrice = 0;
     deliveryPrice.textContent = fullDeliveryPrice === 0 ? 'Бесплатно' : `${fullDeliveryPrice} ₽`;
 
     if (formData.method === 'delivery') {
@@ -707,6 +790,7 @@ function createPrice() {
     }
 
     let fullPriceData = parseFloat(basketMainList.sum) || 0;
+    fullPriceData = Math.max(0, fullPriceData - promoDiscount);
 
     if (formData.bonuses) {
         const balance = parseFloat(basketMainList.balance) || 0;
@@ -727,6 +811,13 @@ function createPrice() {
         fullPriceData = fullPriceData + fullDeliveryPrice;
     }
     fullPrice.textContent = `${fullPriceData} ₽`;
+
+    if (promo) {
+        promoDiscountContainer.classList.remove('hide');
+        promoDiscount.textContent = promoDiscount > 0 ? `-${promoDiscount} ₽` : 'Бесплатная доставка';
+    } else {
+        promoDiscountContainer.classList.add('hide');
+    }
 
     if (basketMainList.methodDelivery) {
         console.log(basketMainList);

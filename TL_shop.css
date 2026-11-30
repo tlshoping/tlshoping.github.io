@@ -1572,6 +1572,7 @@ main::-webkit-scrollbar {
 .delivery_price_container,
 .discount_container,
 .worker_discount_container,
+.promo_discount_container,
 .full_price_container,
 .bonuses_container {
     display: flex;
@@ -1590,6 +1591,59 @@ main::-webkit-scrollbar {
     font-size: 12px;
     border-bottom: 1px solid rgb(224 224 224);
     cursor: pointer;
+}
+
+.promo_form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 4px;
+    padding-top: 8px;
+    border-top: 1px solid rgb(224 224 224);
+}
+
+.promo_form_input {
+    flex: 1;
+    box-sizing: border-box;
+    height: 41px;
+    border: 1px solid #454545;
+    border-radius: 8px;
+    background: #ffffff;
+    padding-left: 16px;
+    padding-right: 16px;
+    font-size: 16px;
+    outline: none;
+}
+
+.promo_form_input::placeholder {
+    color: #454545;
+    font-weight: 300;
+}
+
+.promo_form_apply {
+    height: 41px;
+    padding: 0 16px;
+    border-radius: 8px;
+    background-color: #091D9E;
+    color: #F6F6F6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.promo_form_apply.disactive {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.promo_form_error {
+    margin: 0 0 8px;
+    color: #d92b2b;
+    font-size: 13px;
 }
 
 .full_price_container {

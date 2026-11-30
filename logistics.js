@@ -581,6 +581,18 @@ closeDateSelectionPickup.addEventListener('click', () => {
     dateSelectionPickup.classList.add('hide');
 })
 
+promoCodeInput.addEventListener('input', () => {
+    if (!appliedPromoCode) {
+        promoCodeApply.classList.toggle('disactive', !promoCodeInput.value.trim());
+    }
+    promoCodeError.classList.add('hide');
+    promoCodeInput.classList.remove('input_incorrect');
+});
+
+promoCodeApply.addEventListener('click', () => {
+    applyPromoCode(promoCodeInput.value);
+});
+
 bonusesContainer.addEventListener('click', () => {
     if (bonusesOff.classList.contains('hide')) {
         bonusesOff.classList.remove('hide');

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Магазин</title>
-    <link rel="stylesheet" href="TL_shop.css?v=20261123-delivery-icon">
+    <link rel="stylesheet" href="TL_shop.css?v=20261130-promocode">
     <link rel="stylesheet" href="themes/samedy.css?v=20261123-delivery">
     <link rel="stylesheet" href="resilience.css?v=20261108">
     <link rel="stylesheet" href="inventory.css?v=20261129-receipt-tree">
@@ -443,6 +443,11 @@
                     </div>
                 </div>
                 <div class="pay_form">
+                    <div class="promo_form" id="promoForm">
+                        <input class="promo_form_input" id="promoCodeInput" type="text" placeholder="Промокод" maxlength="100" autocomplete="off">
+                        <div class="promo_form_apply disactive" id="promoCodeApply">Применить</div>
+                    </div>
+                    <p class="promo_form_error hide" id="promoCodeError"></p>
                     <div class="bonuses_container" id="bonusesContainer">
                         <p class="bonuses_info">Списать баллы</p>
                         <svg id="bonusesOff" width="37" height="20" viewBox="0 0 55 31" fill="none"
@@ -479,6 +484,10 @@
                     <div class="worker_discount_container" id="workerDiscountContainer">
                         <p class="worker_discount_info">Скидка сотрудника</p>
                         <p class="worker_discount" id="workerDiscount"></p>
+                    </div>
+                    <div class="promo_discount_container hide" id="promoDiscountContainer">
+                        <p class="promo_discount_info">Промокод</p>
+                        <p class="promo_discount" id="promoDiscount"></p>
                     </div>
                     <div class="full_price_container">
                         <p class="full_price_info">Итого</p>
@@ -568,13 +577,7 @@
                             stroke="#0C0C0C" stroke-width="2" stroke-linecap="round" />
                     </svg>
                 </div>
-                <div class="promocode">
-                    <p class="promocode_name">Активировать промо-код:</p>
-                    <input class="promocode_input" type="text" placeholder="Промо-код" />
-                    <div class="check_promocode disactive_but">
-                        <p class="check_promocode_text">Проверить</p>
-                    </div>
-                </div>
+                
             </section>
             <section class="orders_path hide" id="ordersPath">
                 <svg class="orders_back" width="10" height="19" viewBox="0 0 10 19" fill="none"
@@ -718,12 +721,12 @@
     <script src="shopInfo.js?v=20261108" defer></script>
     <script src="maps.js?v=20261123-delivery" defer></script>
     <script src="catalogSearch.js?v=20261106" defer></script>
-    <script src="logistics.js?v=20261123-delivery" defer></script>
+    <script src="logistics.js?v=20261130-promocode" defer></script>
     <script src="user.js?v=20261108" defer></script>
     <script src="categories.js?v=20261130-catalog-images" defer></script>
-    <script src="basket.js?v=20261123-delivery" defer></script>
-    <script src="order.js?v=20261123-delivery" defer></script>
-    <script src="profile.js?v=20261110-history-null" defer></script>
+    <script src="basket.js?v=20261130-promocode" defer></script>
+    <script src="order.js?v=20261130-promocode" defer></script>
+    <script src="profile.js?v=20261130-promocode" defer></script>
 
 </body>
 

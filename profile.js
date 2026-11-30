@@ -5,7 +5,6 @@ function profile_manag() {
     user_name.innerText = user_data['data']['first_name'];
     user_url.innerText = user_data['data']['nickname'];
     balance.innerText = parseFloat(user_data.data.balance) + ' ₽';
-    promocode_manag();
 }
 
 async function createOrdersList(page, limit) {
@@ -95,103 +94,6 @@ async function getOrderRecords(page, limit, secretKey) {
     };
     const payload = await shopApi('get-order', postData, { validate: value => Array.isArray(value.data?.records) });
     return payload.data;
-}
-
-function promocode_manag() {
-    if (document.querySelector('.check_promocode').dataset.bound) return;
-    document.querySelector('.check_promocode').dataset.bound = 'true';
-    let promocode_input = document.getElementsByClassName('promocode_input')[0];
-    let check_promocode = document.getElementsByClassName('check_promocode')[0];
-
-    promocode_input.addEventListener('input', () => {
-        if (promocode_input.value) {
-            check_promocode.classList.remove('disactive_but');
-        } else {
-            check_promocode.classList.add('disactive_but');
-        }
-    });
-
-    check_promocode.addEventListener('click', async () => { // Добавляем async
-        if (!check_promocode.classList.contains('disactive_but')) {
-            try {
-                const result = await promocode_activate('https://api.bot-t.com/v1/shoppublic/coupon/activated', promocode_input.value); // Ждём ответа
-                if (result && result.result) { // Проверяем result на существование
-                    promocode_input.classList.add('succes_input'); // Добавляем класс (было remove)
-                    setTimeout(() => {
-                        promocode_input.classList.remove('succes_input');
-                    }, 1000);
-                } else {
-                    promocode_input.classList.add('incorrect'); // Добавляем класс (было remove)
-                    setTimeout(() => {
-                        promocode_input.classList.remove('incorrect');
-                    }, 1000);
-                }
-            } catch (error) {
-                console.error('Ошибка при активации промокода:', error);
-                promocode_input.classList.add('incorrect');
-                setTimeout(() => {
-                    promocode_input.classList.remove('incorrect');
-                }, 1000);
-            }
-        } else {
-            promocode_input.classList.add('incorrect');
-            setTimeout(() => {
-                promocode_input.classList.remove('incorrect');
-            }, 1000);
-        }
-    });
-}
-
-function promocode_activate(url, value) {
-    const post_promocodeData = {
-        bot_id: bot_id,
-        code: value,
-        secret_user_key: user_key,
-        user_id: user_id
-    };
-    let my_promocodeHeaders = new Headers();
-    my_promocodeHeaders.append('Content-Type', 'application/json');
-
-    // Возвращаем промис с данными
-    return fetch(url, {
-        method: 'POST',
-        headers: my_promocodeHeaders,
-        body: JSON.stringify(post_promocodeData),
-    })
-        .then((promocode_data) => promocode_data.json())
-        .then((json_promocode_data) => {
-            return json_promocode_data; // Возвращаем данные
-        })
-        .catch((error) => {
-            console.error('Ошибка при запросе:', error);
-            return { result: false }; // Возвращаем объект с result: false в случае ошибки
-        });
-}
-
-function promocode_activate(url, value) {
-    const post_promocodeData = {
-        bot_id: bot_id,
-        code: value,
-        secret_user_key: user_key,
-        user_id: user_id
-    };
-    let my_promocodeHeaders = new Headers();
-    my_promocodeHeaders.append('Content-Type', 'application/json');
-
-    // Возвращаем промис с данными
-    return fetch(url, {
-        method: 'POST',
-        headers: my_promocodeHeaders,
-        body: JSON.stringify(post_promocodeData),
-    })
-        .then((promocode_data) => promocode_data.json())
-        .then((json_promocode_data) => {
-            return json_promocode_data; // Возвращаем данные
-        })
-        .catch((error) => {
-            console.error('Ошибка при запросе:', error);
-            return { result: false }; // Возвращаем объект с result: false в случае ошибки
-        });
 }
 
 function block_manag() {

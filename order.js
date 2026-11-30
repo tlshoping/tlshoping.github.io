@@ -36,7 +36,8 @@ async function createOrder() {
             icoDatePickup: formData.icoDatePickup,
             deliveryPrice: getBasketBaseDeliveryPrice(),
             coords: userCoords || null,
-            source: 'bot'
+            source: 'bot',
+            promoCode: appliedPromoCode || null
         }
 
         let headers = new Headers();
