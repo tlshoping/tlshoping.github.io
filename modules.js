@@ -4,7 +4,8 @@
         if (!loaded.has(name)) loaded.set(name, new Promise((resolve, reject) => {
             const script = document.createElement('script');
             const version=['inventoryDocuments.js','admin.js'].includes(name)?'20261130-inventory-theme-images':
-                name==='gifts.js'?'20261118-gift-initial-prices':'20261111-initial-prices';
+                name==='gifts.js'?'20261118-gift-initial-prices':
+                name==='catalogImages.js'?'20261130-catalog-images':'20261111-initial-prices';
             script.src = `${name}?v=${version}`;
             script.onerror = () => {
                 script.remove();
@@ -27,7 +28,8 @@
             await load('admin.js');
             await Promise.all([load('gifts.js'),
                 ...(['owner', 'admin'].includes(role) ? [load('pointBranding.js')] : []),
-                ...(role !== 'manager' ? [load('inventoryDocuments.js')] : [])]);
+                ...(role !== 'manager' ? [load('inventoryDocuments.js')] : []),
+                ...(role === 'owner' ? [load('catalogImages.js')] : [])]);
         },
         gifts: () => load('gifts.js')
     };

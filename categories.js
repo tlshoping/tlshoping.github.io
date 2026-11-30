@@ -411,6 +411,7 @@ function create_categories(json_data, category_id, type, searchRequest, pickupPo
     if (typeof mountGiftManagement === 'function') mountGiftManagement(pickupPointData);
     if (typeof mountPointBranding === 'function') mountPointBranding(pickupPointData);
     if (typeof mountInventoryManagement === 'function') mountInventoryManagement(pickupPointData);
+    if (typeof mountCatalogImages === 'function') mountCatalogImages();
     cartManagement(pickupPointData, json_data);
     open_categories(pickupPointData);
     editProductCount(basketMainList, pickupPointData)
