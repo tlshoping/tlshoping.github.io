@@ -516,7 +516,7 @@ async function create_basket(basket_list) { //Генерация корзины
         if (basket_list.status === 'owner') {
             workerDiscount.textContent = `-${basket_list.sum} ₽`;
             workerDiscountContainer.classList.remove('hide');
-        } else if (basket_list.status === 'admin' || basket_list.status === 'manager' || basket_list.status === 'courier') {
+        } else if (['admin', 'manager', 'courier', 'senior_courier'].includes(basket_list.status)) {
             workerDiscount.textContent = `-${basket_list.sum - (basket_list.sum * 70 / 100)} ₽`;
             workerDiscountContainer.classList.remove('hide');
         } else {
@@ -776,7 +776,7 @@ function createPrice() {
     const promoDiscount = promo ? Math.max(0, Number(promo.discount) || 0) : 0;
     const promoDeliveryFree = promo ? Boolean(promo.deliveryFree) : false;
 
-    const isStaff = ['owner', 'admin', 'manager', 'courier'].includes(basketMainList.status);
+    const isStaff = ['owner', 'admin', 'manager', 'courier', 'senior_courier'].includes(basketMainList.status);
     promoForm?.classList.toggle('hide', isStaff);
 
     let fullDeliveryPrice = Math.max(0, Math.round((getBasketBaseDeliveryPrice() - discount) * 100) / 100);
@@ -803,7 +803,7 @@ function createPrice() {
 
     if (basketMainList.status === 'owner') {
         fullPriceData = fullPriceData - fullPriceData;
-    } else if (basketMainList.status === 'admin' || basketMainList.status === 'manager' || basketMainList.status === 'courier') {
+    } else if (['admin', 'manager', 'courier', 'senior_courier'].includes(basketMainList.status)) {
         fullPriceData = (fullPriceData * 70 / 100);
     }
 

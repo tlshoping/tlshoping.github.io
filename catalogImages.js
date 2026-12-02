@@ -105,13 +105,40 @@
             setBusy(true);
             setStatus('Загружаю и заменяю фотографии…');
             try {
-                const response = await fetch(api('catalog-images-import'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/zip' },
-                    body: file
-                });
-                const payload = await response.json().catch(() => ({}));
-                if (!response.ok) throw new Error(payload.error || 'Не удалось загрузить архив');
+                if (!file.size || file.size > 2 * 1024 ** 3) throw new Error('Выберите ZIP-архив размером до 2 ГБ');
+                const uploadId = crypto.randomUUID();
+                const chunkSize = 512 * 1024;
+                let payload;
+                for (let offset = 0; offset < file.size; offset += chunkSize) {
+                    const end = Math.min(file.size, offset + chunkSize);
+                    const url = new URL(api('catalog-images-import'), location.href);
+                    url.searchParams.set('upload_id', uploadId);
+                    url.searchParams.set('offset', offset);
+                    url.searchParams.set('size', file.size);
+                    if (end === file.size) setStatus('Последняя часть отправляется. Затем сервер обработает фотографии…');
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/zip' },
+                        body: file.slice(offset, end)
+                    });
+                    payload = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(payload.error || `Не удалось загрузить архив (HTTP ${response.status})`);
+                    if (end < file.size) {
+                        if (payload.offset !== end) throw new Error('Сервер не подтвердил загрузку части архива');
+                        setStatus(`Загружено: ${Math.floor(end * 100 / file.size)}%`);
+                    }
+                }
+                const statusUrl = new URL(api('catalog-images-import'), location.href);
+                statusUrl.searchParams.set('upload_id', uploadId);
+                setStatus('Архив загружен. Сервер обрабатывает фотографии…');
+                const deadline = Date.now() + 30 * 60 * 1000;
+                while (payload?.data === 'processing' && Date.now() < deadline) {
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    const response = await fetch(statusUrl, { cache: 'no-store' });
+                    payload = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(payload.error || `Не удалось проверить обработку (HTTP ${response.status})`);
+                }
+                if (payload?.data !== 'ok') throw new Error('Сервер не подтвердил замену фотографий');
                 setStatus(`Фотографии заменены: ${payload.count}. Обновите каталог.`);
                 fileInput.value = '';
             } catch (error) {

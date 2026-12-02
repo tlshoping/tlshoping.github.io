@@ -1598,12 +1598,11 @@ main::-webkit-scrollbar {
     gap: 8px;
     align-items: center;
     margin-bottom: 4px;
-    padding-top: 8px;
-    border-top: 1px solid rgb(224 224 224);
 }
 
 .promo_form_input {
     flex: 1;
+    min-width: 0;
     box-sizing: border-box;
     height: 41px;
     border: 1px solid #454545;

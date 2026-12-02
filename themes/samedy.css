@@ -417,7 +417,10 @@ html[data-shop-theme="Samedy"] :is(.transfer, .cash, .online) {
 }
 html[data-shop-theme="Samedy"] .online { grid-column: 1 / -1; padding-right: 42px; }
 html[data-shop-theme="Samedy"] :is(.prepayment_help, .courier_availability_status) { margin: 12px 0 0; }
-html[data-shop-theme="Samedy"] .pay_form { padding: 0 16px 20px; margin-bottom: 0; }
+html[data-shop-theme="Samedy"] .pay_form { padding: 16px 16px 20px; margin-bottom: 0; }
+html[data-shop-theme="Samedy"] .promo_form_apply {
+    background: var(--s-yellow); color: var(--s-input); border-radius: 4px; font-weight: 800;
+}
 html[data-shop-theme="Samedy"] .bonuses_container {
     padding: 14px 0; font-size: 15px; font-weight: 700;
 }
