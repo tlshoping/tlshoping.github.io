@@ -22,6 +22,11 @@ html[data-shop-theme="Samedy"] .inventory-panel .gift-button {
 .inventory-bulk label { display: flex; flex-direction: column; gap: 8px; }
 .inventory-bulk input { box-sizing: border-box; width: 100%; min-width: 0; font-size: 16px; padding: 10px; }
 .inventory-bulk .gift-button { width: 100%; margin-top: 12px; min-height: 44px; white-space: normal; }
+.inventory-card {
+    align-self: stretch;
+    min-inline-size: 0;
+    contain: inline-size;
+}
 html[data-shop-theme="Samedy"] .inventory-bulk { background: var(--s-panel); color: var(--s-paper); border-color: var(--s-line); }
 html[data-shop-theme="Samedy"] .inventory-bulk input { background: var(--s-input); color: var(--s-paper); border: 1px solid var(--s-line); }
 html[data-shop-theme="Samedy"] .inventory-bulk .gift-button { background: var(--s-yellow); color: var(--s-input); }
@@ -32,7 +37,13 @@ html[data-shop-theme="Samedy"] .inventory-bulk .gift-button { background: var(--
 .inventory-card [hidden],.inventory-panel [hidden] { display: none !important; }
 .inventory-document { border: 1px solid #cbd2da; border-radius: 8px; padding: 12px; margin: 12px 0; }
 .inventory-document summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
-.inventory-table-scroll { overflow-x: auto; margin: 12px 0; }
+.inventory-table-scroll {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    margin: 12px 0;
+}
 .inventory-document-table { width: 100%; min-width: 480px; border-collapse: collapse; }
 .inventory-document-table caption { text-align: left; font-weight: 700; padding: 8px 0; }
 .inventory-document-table :is(th,td) {

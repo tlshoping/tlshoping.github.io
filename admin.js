@@ -494,15 +494,12 @@ function category_manage(id, type, pickupPointData, categoryId) {
         pickupPointId: pickupPointData.id,
         secret_key: user_data.data.secret_key
     };
-    let myHeaders = new Headers();
-    myHeaders.append('Content-Type', 'application/json');
-    fetch(`https://${apiUrl}/api/V2/category_manage`, {
-        method: 'POST',
-        headers: myHeaders,
-        body: JSON.stringify(postData),
-    }).then(() => reload(pickupPointData, categoryId))
-        .catch(error => showShopFailure(error, () => reload(pickupPointData, categoryId),
-            'Не удалось подтвердить изменение. Обновите каталог для проверки.'));
+    shopApi('category_manage', postData).then(() => reload(pickupPointData, categoryId))
+        .catch(error => {
+            if (error.status === 409) return showShopNotice(error.message);
+            showShopFailure(error, () => reload(pickupPointData, categoryId),
+                'Не удалось подтвердить изменение. Обновите каталог для проверки.');
+        });
 };
 
 function admin_activate(url, value) {

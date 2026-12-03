@@ -3,7 +3,8 @@
     function load(name) {
         if (!loaded.has(name)) loaded.set(name, new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            const version=['inventoryDocuments.js','admin.js'].includes(name)?'20261130-inventory-theme-images':
+            const version=name==='admin.js'?'20261204-catalog-delete-guard':
+                name==='inventoryDocuments.js'?'20261130-inventory-theme-images':
                 name==='gifts.js'?'20261118-gift-initial-prices':
                 name==='catalogImages.js'?'20261202-catalog-upload':'20261111-initial-prices';
             script.src = `${name}?v=${version}`;
