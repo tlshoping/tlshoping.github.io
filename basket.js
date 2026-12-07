@@ -796,10 +796,11 @@ function getBasketPricing() {
         fullPriceData = (fullPriceData * 70 / 100);
     }
 
-    if ((formData.method === 'delivery' || formData.method === null) && fullDeliveryPrice > 0) {
-        fullPriceData = fullPriceData + fullDeliveryPrice;
+    const goodsTotal = fullPriceData;
+    if (formData.method === 'delivery' || formData.method === null) {
+        fullPriceData += fullDeliveryPrice;
     }
-    return { promo, promoDiscount, fullDeliveryPrice, fullPriceData };
+    return { promo, promoDiscount, fullDeliveryPrice, goodsTotal, fullPriceData };
 }
 
 function createPrice() {

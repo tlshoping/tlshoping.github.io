@@ -43,7 +43,7 @@
                 </div>
                 <p class="us-mutation-error" role="status" hidden></p>
                 <div class="us-checkout">
-                    <div class="us-total"><span>Итого:</span><strong class="us-total__value"></strong><span class="us-total__note"></span></div>
+                    <div class="us-total"><span>Итого:</span><strong class="us-total__value"></strong><span class="us-total__note">Без учёта доставки</span></div>
                     <button type="button" class="us-pay" data-action="checkout">Оформить заказ</button>
                 </div>
             </div>`;
@@ -73,11 +73,8 @@
             const cart = basketMainList;
             const includesDelivery = formData.method === 'delivery' || formData.method === null;
             const unavailable = includesDelivery && userAddress && !formNoDelivery.classList.contains('hide');
-            const { fullPriceData, fullDeliveryPrice } = getBasketPricing();
-            find('.us-total__value').textContent = format(fullPriceData - (unavailable ? fullDeliveryPrice : 0));
-            find('.us-total__note').textContent = includesDelivery && !unavailable
-                ? (fullDeliveryPrice === 0 ? 'доставка бесплатно' : `с доставкой ${format(fullDeliveryPrice)}`)
-                : 'без учёта доставки';
+            const { goodsTotal, fullDeliveryPrice } = getBasketPricing();
+            find('.us-total__value').textContent = format(goodsTotal);
 
             const delivery = find('.us-delivery');
             delivery.hidden = !includesDelivery || !cart.methodDelivery;
