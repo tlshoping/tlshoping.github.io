@@ -751,4 +751,42 @@ html[data-shop-theme="Samedy"] .branding-section input::file-selector-button {
     background: var(--s-yellow); color: var(--s-input); border: 0; border-radius: 4px;
     padding: 8px; margin-right: 8px; font: inherit; font-weight: 700;
 }
+html[data-shop-theme="Samedy"] .us-sheet {
+    --us-sheet-bg: #121212;
+    --us-text: var(--s-paper);
+    --us-muted: var(--s-muted);
+    --us-accent: var(--s-yellow);
+    --us-divider: 1px solid var(--s-line);
+    --us-backdrop: rgba(0, 0, 0, .7);
+    --us-handle: #3a3a3a;
+    --us-card-bg: #1a1a1a;
+    --us-card-border: 1px solid #2e2e2e;
+    --us-card-pad: 6px 6px 8px;
+    --us-name-weight: 700;
+    --us-ctrl-bg: #000;
+    --us-ctrl-border: 1px solid #383838;
+    --us-ctrl-radius: 999px;
+    --us-add-color: var(--s-paper);
+    --us-add-size: 12px;
+    --us-price: var(--s-yellow);
+    --us-bar-track: #000;
+    --us-bar-fill: var(--s-yellow);
+    --us-bar-height: 10px;
+    --us-bar-radius: 2px;
+    --us-chip-radius: 4px;
+    --us-chip-shadow: 2px 2px 0 var(--s-red);
+    --us-pay-bg: var(--s-yellow);
+    --us-pay-color: #111;
+    --us-pay-radius: 3px;
+    --us-pay-shadow: 7px 7px 0 var(--s-red);
+    --us-pay-shadow-press: 2px 2px 0 var(--s-red);
+    --us-pay-press: translate(5px, 5px);
+    --us-pay-offset: 7px;
+    --us-title-font: 900 20px Unbounded, sans-serif;
+    --us-title-case: uppercase;
+    --us-price-font: 900 14px Unbounded, sans-serif;
+    --us-total-font: 900 24px Unbounded, sans-serif;
+    border-top: 1px solid var(--s-line);
+    font-family: Manrope, sans-serif;
+}
 html[data-shop-theme="Samedy"] :is(.hide, .hide_no_delivery, [hidden], footer nav.hide) { display: none !important; }

@@ -24,6 +24,7 @@ function renderBasketState(data) {
     if (document.getElementById('loading')?.dataset.checkoutLock === 'true') return;
     // Checkout-hour loading must not hold the cart mutation queue or the whole-page spinner.
     Promise.resolve(create_basket(data)).catch(error => showShopFailure(error));
+    document.dispatchEvent(new Event('shop-cart-updated'));
 }
 
 function get_basket({ reconcile = false, background = false } = {}) {
@@ -770,24 +771,12 @@ function getBasketBaseDeliveryPrice() {
     return Number((useNearest ? nearest ?? full : full ?? nearest) ?? selectedPickupPointData?.delivery_price ?? 0);
 }
 
-function createPrice() {
+function getBasketPricing() {
     const discount = basketMainList.minDiscountSumCheck ? Math.max(0, Number(basketMainList.discountSum ?? 0)) : 0;
     const promo = getAppliedPromo();
     const promoDiscount = promo ? Math.max(0, Number(promo.discount) || 0) : 0;
-    const promoDeliveryFree = promo ? Boolean(promo.deliveryFree) : false;
-
-    const isStaff = ['owner', 'admin', 'manager', 'courier', 'senior_courier'].includes(basketMainList.status);
-    promoForm?.classList.toggle('hide', isStaff);
-
-    let fullDeliveryPrice = Math.max(0, Math.round((getBasketBaseDeliveryPrice() - discount) * 100) / 100);
-    if (promoDeliveryFree) fullDeliveryPrice = 0;
-    deliveryPrice.textContent = fullDeliveryPrice === 0 ? 'Бесплатно' : `${fullDeliveryPrice} ₽`;
-
-    if (formData.method === 'delivery') {
-        deliveryPriceContainer.classList.remove('hide');
-    } else {
-        deliveryPriceContainer.classList.add('hide');
-    }
+    const fullDeliveryPrice = promo?.deliveryFree ? 0 :
+        Math.max(0, Math.round((getBasketBaseDeliveryPrice() - discount) * 100) / 100);
 
     let fullPriceData = parseFloat(basketMainList.sum) || 0;
     fullPriceData = Math.max(0, fullPriceData - promoDiscount);
@@ -810,6 +799,15 @@ function createPrice() {
     if ((formData.method === 'delivery' || formData.method === null) && fullDeliveryPrice > 0) {
         fullPriceData = fullPriceData + fullDeliveryPrice;
     }
+    return { promo, promoDiscount, fullDeliveryPrice, fullPriceData };
+}
+
+function createPrice() {
+    const { promo, promoDiscount, fullDeliveryPrice, fullPriceData } = getBasketPricing();
+    const isStaff = ['owner', 'admin', 'manager', 'courier', 'senior_courier'].includes(basketMainList.status);
+    promoForm?.classList.toggle('hide', isStaff);
+    deliveryPrice.textContent = fullDeliveryPrice === 0 ? 'Бесплатно' : `${fullDeliveryPrice} ₽`;
+    deliveryPriceContainer.classList.toggle('hide', formData.method !== 'delivery');
     fullPrice.textContent = `${fullPriceData} ₽`;
 
     if (promo) {
@@ -837,6 +835,7 @@ function createPrice() {
     } else {
         deliveryNotificationContainer.classList.add('hide');
     }
+    document.dispatchEvent(new Event('shop-pricing-updated'));
 }
 
 function orderChecker() {

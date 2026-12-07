@@ -289,12 +289,20 @@ function backToMainPage() { //Назад в категорию
     });
 };
 
-resultBut.addEventListener('click', () => {
+function openCheckoutForm() {
     hideAll();
     formPath.classList.remove('hide');
     form.classList.remove('hide');
     basketBut.classList.add('active');
     formContainer.classList.remove('hide');
+}
+
+resultBut.addEventListener('click', () => {
+    if (typeof window.openCartUpsell === 'function' && basketMainList?.pickupPointId) {
+        window.openCartUpsell(openCheckoutForm);
+    } else {
+        openCheckoutForm();
+    }
 });
 
 formPath.addEventListener('click', () => {
