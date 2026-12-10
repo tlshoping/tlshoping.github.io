@@ -296,7 +296,7 @@ async function create_basket(basket_list) { //Генерация корзины
             basket_product.outerHTML = `
                     <article class="basket_product ${basket_list.items[i].is_gift ? 'basket-gift' : ''}" id="basket_${basket_list.items[i].is_gift ? 'gift_' : ''}${parseInt(basket_list['items'][i]['catalog_id'])}">
                         <div class="container">
-                            ${basket_list.items[i].image200 ? `<img src="${escapeBasketText(url + basket_list.items[i].image200)}?t=${Date.now()}" class="basket_product_img" loading="lazy" fetchpriority="auto" aria-hidden="true" draggable="false" style="object-fit: contain; object-position: 50% 50%;">` : ''}
+                            ${basket_list.items[i].image200 ? `<img src="${escapeBasketText(url + basket_list.items[i].image200)}" class="basket_product_img" loading="lazy" fetchpriority="auto" aria-hidden="true" draggable="false" style="object-fit: contain; object-position: 50% 50%;">` : ''}
                         </div>
                         <div class="basket_product_info">
                             <p class="basket_product_name">${escapeBasketText(basket_list['items'][i]['title'])}</p>

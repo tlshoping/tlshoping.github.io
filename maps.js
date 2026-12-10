@@ -455,7 +455,7 @@ function pickupPointsManage(pickupPointsList, type) { // Генерация то
             <p class="delivery_price ${deliveryPriceView}">Доставка от ${minPrice} ₽</p>
             <div class="pickup_container" style="background-color: ${visiblePoints[i].background_color || 'rgb(237, 14, 0)'}">
                 <div class="icon_container">
-                    <img src="${url + visiblePoints[i].logo}?t=${Date.now()}" class="pickup_icon"
+                    <img src="${url + visiblePoints[i].logo}" class="pickup_icon"
                         loading="lazy" fetchpriority="auto" aria-hidden="true" draggable="false"
                         style="object-fit: contain; object-position: 50% 50%;"></img>
                 </div>

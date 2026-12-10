@@ -63,7 +63,7 @@ async function createOrdersList(page, limit) {
                 product.querySelector('.order_product_price').textContent = `X ${item.count ?? 0}`;
                 const image = product.querySelector('.order_img');
                 if (typeof item.img === 'string' && item.img.trim()) {
-                    image.src = `${url}/${item.img}?t=${Date.now()}`;
+                    image.src = url + item.img.trim().replace(/^\/+/, '');
                 } else {
                     image.remove();
                     const container = product.querySelector('.order_container');
