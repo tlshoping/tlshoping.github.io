@@ -76,13 +76,14 @@
     }
     async function run(s,name,payload,retry=false) {
         if (s.busy || (s.pending && !retry)) return;
-        s.busy=true;lock(s,true);s.pending={name,payload};message(s,'Сохраняю черновик...');
+        s.busy=true;lock(s,true);s.pending={name,payload};message(s,'Сохраняю изменения...');
         try {
             const result=await api(s,name,payload);
             s.pending=null;
             lock(s,false);
             const ok=await load(s);
             message(s,ok?(name==='inventory-document-complete'?'Поступление завершено. Остатки обновлены.':
+                name==='inventory-document-rename'?'Название поставки сохранено.':
                 name==='inventory-receipt-prices'?'Закупочные цены сохранены. Связанная себестоимость пересчитана; количество товара не изменено.':
                     'Изменения сохранены в черновике. Остатки ещё не изменены.'):
                 'Операция сохранена. Обновить список не удалось, нажмите «Обновить».',!ok);
@@ -262,6 +263,35 @@
                 detail.append(node('p',new Date(receipt.created_at).toLocaleString('ru-RU'),'gift-hint'));
                 if (receipt.note) detail.append(node('p',receipt.note));
                 if (receipt.is_initial) detail.append(node('p','Оценка существующих остатков и истории не увеличивает количество товаров.','gift-hint'));
+                if (productId==null && !receipt.is_initial && !receipt.cancelled_at) {
+                    const editor=node('form',null,'gift-section'), name=field('Название поставки');
+                    name.control.value=receipt.name || receipt.supplier || '';
+                    name.control.maxLength=200;
+                    name.control.required=true;
+                    editor.hidden=true;
+                    const rename=button('Изменить название',()=>{
+                        editor.hidden=false;
+                        name.control.focus();
+                    });
+                    const save=button('Сохранить',null);
+                    save.type='submit';
+                    editor.onsubmit=event=>{
+                        event.preventDefault();
+                        if (!name.control.value.trim()) {
+                            message(s,'Введите название поставки.',true);
+                            return;
+                        }
+                        run(s,'inventory-document-rename',{
+                            id:receipt.id, name:name.control.value.trim(), expected_name:receipt.name ?? null
+                        });
+                    };
+                    editor.append(name.label,save,button('Отмена',()=>{
+                        editor.hidden=true;
+                        name.control.value=receipt.name || receipt.supplier || '';
+                        rename.focus();
+                    }));
+                    detail.append(rename,editor);
+                }
                 detail.append(summaryTable(receipt,items),
                     entries(s,receipt,items,data.categories || [],productId==null && receipt.status==='draft'));
                 if (productId==null && !receipt.cancelled_at && items.some(item=>

@@ -55,7 +55,7 @@ async function createOrder() {
         const payload = await response.json().catch(() => null);
 
         if (!response.ok) {
-            if (response.status >= 500) orderResultUncertain = true;
+            if (response.status >= 500 && payload?.code !== 'ORDER_ROLLED_BACK') orderResultUncertain = true;
             if (payload?.code === 'DELIVERY_PAYMENT_CHANGED') {
                 await createHours(
                     { delivery: basketMainList.deliveryHours, pickup: basketMainList.workingHours },
